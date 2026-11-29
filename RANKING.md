@@ -120,4 +120,5 @@ fable51 > qwen4max-202611191214   # XHigh 版。09:19 の通常版と区別す�
 argon-202611051057 > neon-202611242252 > hydrogen-202611142030   # Medium 版。23:10 の XHigh 版と区別するためフルネーム
 mimo26pro > neon-202611242310 > qwen38flashnext   # XHigh 版
 pulse-alpha-opencode > qwen4max-202611191214 > opus55-202610141029
+ling32flash > seaglassalpha   # seaglassalpha のほうが派手だが NEXT の表示乱れが気になる
 ```
