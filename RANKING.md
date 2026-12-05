@@ -124,4 +124,9 @@ pulse-alpha-opencode > qwen4max-202611191214 > opus55-202610141029
 ling32flash > seaglassalpha   # seaglassalpha のほうが派手だが NEXT の表示乱れが気になる
 ling32flash > solarmini45
 seaglassalpha > solarmini45
+seaglassalpha > subqsavant14
+solarmini45 > subqsavant14
+qwen38-202609160535 > tinselalpha
+hydrogen-202611132022 > tinselalpha
+tinselalpha > fable5
 ```
