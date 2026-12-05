@@ -72,10 +72,10 @@ run ごとに `<name>-YYYYMMDDHHMM/` があり、`index.html` (生成物) と `e
      使い切って `stopReason: length` になるので、その場合は `maxTokens: 65536` にして最初からやり直す。
 3. 実行
    - 作業ディレクトリはハーネスごとに分ける (`pi-agent` は `~/tmp/pi/ai`、`claude-code` は `~/tmp/claude/ai`、`opencode` は `~/tmp/opencode`)。既存のファイル (前回の `IDEA.md` や生成物、`/tmp` に残したテスト用ディレクトリなど) を消した上で、毎回 `aitest/IDEA.md` を新しくコピーして用意する。
-   - バックグラウンドで走らせ、開始・終了時刻 (JST) を記録する:
-     - `pi-agent`: `cd ~/tmp/pi/ai && pi --provider <provider> --model <id> -p 'IDEA.md を実装して'` (`-p` は先頭 `@` をファイル添付と解釈するので `@IDEA.md` と書かない)
-     - `claude-code`: (新モデルで未対応なら先に `claude update`) `cd ~/tmp/claude/ai && claude --model <id> --dangerously-skip-permissions -p 'IDEA.md を実装して'`
-     - `opencode`: `cd ~/tmp/opencode && opencode run -m <provider>/<id> 'IDEA.md を実装して'`
+   - 他モデルの成果物 (`aitest`) や過去セッションログ (`~/.claude/projects`, `~/.pi/agent/sessions`, `~/.local/share/opencode`, `/.snapshots` 等) を参照・コピーされないよう、`bwrap` で `$HOME` と `/tmp` を `--tmpfs` で真っ白にし、作業ディレクトリと実行に必要な最小限のパス (および今回の 1 セッション分だけの空のセッションディレクトリ) のみバインドしたホワイトリスト隔離でバックグラウンド実行し、開始・終了時刻 (JST) を記録する:
+     - `pi-agent`: `SESS_TMP=$(mktemp -d /tmp/pi-sess.XXXXXX) && cd ~/tmp/pi/ai && bwrap --dev-bind / / --tmpfs /tmp --tmpfs "$HOME" --bind "$HOME/tmp/pi/ai" "$HOME/tmp/pi/ai" --bind "$HOME/.pi/agent" "$HOME/.pi/agent" --ro-bind "$HOME/.local/share/pi-node" "$HOME/.local/share/pi-node" --tmpfs "$HOME/.pi/agent/sessions" --bind "$SESS_TMP" "$HOME/.pi/agent/sessions/--home-ikeji-tmp-pi-ai--" "$HOME/.pi/agent/bin/pi" --provider <provider> --model <id> -p 'IDEA.md を実装して'` (`-p` は先頭 `@` をファイル添付と解釈するので `@IDEA.md` と書かない。終了後に `"$SESS_TMP"/*.jsonl` を `~/.pi/agent/sessions/--home-ikeji-tmp-pi-ai--/` へ移動して `$SESS_TMP` を消す)
+     - `claude-code`: (新モデルで未対応なら先に `claude update`) `cd ~/tmp/claude/ai && bwrap --dev-bind / / --tmpfs "$HOME/work" claude --model <id> --dangerously-skip-permissions -p 'IDEA.md を実装して'` (必要に応じて同様に `$HOME` をホワイトリスト化)
+     - `opencode`: `cd ~/tmp/opencode && bwrap --dev-bind / / --tmpfs "$HOME/work" opencode run -m <provider>/<id> 'IDEA.md を実装して'` (必要に応じて同様に `$HOME` をホワイトリスト化)
    - 待っている間にセッションログ (`~/.pi/agent/sessions/<cwd-slug>/*.jsonl`, `~/.claude/projects/<cwd-slug>/*.jsonl`, `~/.local/share/opencode/opencode.db`) のツール呼び出しを監視し、作業ディレクトリと `/tmp` 以外のパス (`aitest`, `work/ai`, `~`, `..`, `find`/`locate`/`grep -r`) に触っていないか (他モデルの答えを見ていないか) を確認して、結果を env.yml の notes に書く。
    - エージェントのテストコマンド (node など) がハングすることがある。タイムアウトしないハーネスでは、長時間止まっていたら該当プロセスだけ kill して続行させ、notes に記録する。
 4. 登録

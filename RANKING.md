@@ -92,6 +92,7 @@ gemma4 > nemotron3ultra
 gemma4 > nemotron3nanoomni
 gemma4 > lfm317b
 gemma4 > tidepoolalpha
+gemma4 > flintv11
 opus55-202609231032 > pulse-alpha-opencode
 pulse-alpha-opencode > sonnet55
 argon-202611051005 > pulse-alpha-opencode   # Medium 版。10:57 の High 版と区別するためフルネーム
@@ -121,4 +122,6 @@ argon-202611051057 > neon-202611242252 > hydrogen-202611142030   # Medium 版。
 mimo26pro > neon-202611242310 > qwen38flashnext   # XHigh 版
 pulse-alpha-opencode > qwen4max-202611191214 > opus55-202610141029
 ling32flash > seaglassalpha   # seaglassalpha のほうが派手だが NEXT の表示乱れが気になる
+ling32flash > solarmini45
+seaglassalpha > solarmini45
 ```
