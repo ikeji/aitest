@@ -93,6 +93,7 @@ gemma4 > nemotron3nanoomni
 gemma4 > lfm317b
 gemma4 > tidepoolalpha
 gemma4 > flintv11
+gemma4 > qwen435ba3b
 opus55-202609231032 > pulse-alpha-opencode
 pulse-alpha-opencode > sonnet55
 argon-202611051005 > pulse-alpha-opencode   # Medium 版。10:57 の High 版と区別するためフルネーム
@@ -134,4 +135,13 @@ glm53flash-202610280446 > museember11-202612092236
 museember11-202612092236 > hy4flash-202611171202
 qwen4max-202611190919 > museember11-202612092236
 museember11-202612092233 > hy4flash-202611171202
+deepseekv411214-202612160224 > deepseekv411214-202612170143
+deepseekv411214-202612160224 > qwen38flashnext
+deepseekv411214-202612160224 > qwen4max-202611191214
+hydrogen-202611142030 > deepseekv411214-202612160224
+pulse-alpha-opencode > deepseekv411214-202612160224
+deepseekv411214-202612170143 > qwen38flashnext
+carbon-202611111318 > deepseekv411214-202612170143
+mimo26pro > deepseekv411214-202612170143
+deepseekv411214-202612170143 > neon-202611242310
 ```
