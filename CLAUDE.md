@@ -7,7 +7,7 @@ run ごとに `<name>-YYYYMMDDHHMM/` があり、`index.html` (生成物) と `e
 ## 新しい run を追加する手順 (「欠けてる env.yml を追加して」)
 
 1. `env.yml` が無い run ディレクトリを探す (`ls -d */ | while read d; do [ -f "$d/env.yml" ] || echo $d; done`)。
-2. 各 run について `model` / `model_file` / `params` / `provider` / `harness` / `date` を決めて `env.yml` を書く。
+2. 各 run について `model` / `model_file` / `params` / `open` / `provider` / `harness` / `date` を決めて `env.yml` を書く。
    - `date` はディレクトリ名のタイムスタンプ (実行終了時刻)。
    - どのハーネスで実行したかは、その時刻のセッションログで判断する
      (pi-agent `~/.pi/agent/sessions`, claude-code `~/.claude/projects`, codex `~/.codex/sessions`,
@@ -90,6 +90,7 @@ run ごとに `<name>-YYYYMMDDHHMM/` があり、`index.html` (生成物) と `e
 model: Laguna-S-2.1
 model_file:                      # ローカルモデルのファイル名/タグ。/models/ や /models/manual-downloads/ の接頭辞は省く
 params: 118B-A8B
+open: true                       # オープンウェイトなら true、クローズドなら false、不明 (stealth 等) なら空
 provider: nous                   # anthropic / openai / openrouter / nous / local など
 harness: hermes-agent            # claude-code / codex / pi-agent / opencode / hermes-agent / antigravity など
 date: "2026-10-24 17:06"
