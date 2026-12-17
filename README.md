@@ -43,7 +43,7 @@ python3 build_index.py     # regenerate index.html and the table in README
 | 22 | [MiniMax-M3.1-Flash (Space Bunny, Max think)](spacebunny-202609240250/index.html) | 428B-A23B | - | - | 2026-09-24 02:50 | 43m21s | - | - | A | 4 | 3 | 3 |
 | 23 | [Qwen3.8-27B (EXL3 3.5bpw)](qwen38-202609160535/index.html) | 27B | exllamav3 | Deepseek Harness | 2026-09-16 05:35 | 1h02m | - | - | A | 4 | 3 | 3 |
 | 24 | [Gemini 4 Hydrogen (High)](hydrogen-202611132022/index.html) | - | google | antigravity-cli | 2026-11-13 20:22 | 4m02s | 51.0k | - | A | 4 | 3 | 2 |
-| 25 | [Tinsel-Alpha (stealth)](tinselalpha-202612060404/index.html) | - | opencode | opencode | 2026-12-06 04:04 | 14m12s | 30.9k | 36 | A | 4 | 3 | 3 |
+| 25 | [Muse Ember 1.1 (Tinsel-Alpha stealth)](tinselalpha-202612060404/index.html) | - | opencode | opencode | 2026-12-06 04:04 | 14m12s | 30.9k | 36 | A | 4 | 3 | 3 |
 | 26 | [claude-fable-5](fable5-202611101338/index.html) | - | anthropic | claude-code | 2026-11-10 13:38 | 11m04s | 54.5k | 82 | A | 4 | 3 | 3 |
 | 27 | [GLM-5.3-Flash](glm53flash-202610280446/index.html) | 321B-A17B | llama.cpp | pi-agent | 2026-10-28 04:46 | 3h18m | 87.3k | 12 | A | 4 | 3 | 2 |
 | 28 | [LongCat-2.5](longcat25free-202611111224/index.html) | 1600B-A48B | opencode | opencode | 2026-11-11 12:24 | 29m01s | 108.0k | 62 | A | 4 | 3 | 3 |
@@ -107,7 +107,7 @@ python3 build_index.py     # regenerate index.html and the table in README
 | 86 | [Devstral-2-123B-Instruct](devstral2-202609051948/index.html) | 123B | llama.cpp | pi-agent | 2026-09-05 19:48 | 25m33s | 4.3k | 3 | F | 1 | NA | 0 |
 | 87 | [gpt-5.4-mini](gpt54mini-202609032210/index.html) | - | openai | codex | 2026-09-03 22:10 | 7m06s | 28.4k | 67 | F | 1 | NA | NA |
 | 88 | [MiniMax-M3.1-Flash](minimaxm31flash-202611111154/index.html) | 428B-A23B | opencode | opencode | 2026-11-11 11:54 | 15m02s | 137.1k | 152 | F | 0 | 0 | 0 |
-| 89 | [fledge-alpha (max)](fledgealpha-202610062258/index.html) | - | opencode | opencode | 2026-10-06 22:58 | 4m43s | 15.7k | 55 | F | 0 | NA | 1 |
+| 89 | [Inkling-2-Small (fledge-alpha stealth, max)](fledgealpha-202610062258/index.html) | - | opencode | opencode | 2026-10-06 22:58 | 4m43s | 15.7k | 55 | F | 0 | NA | 1 |
 | 90 | [Nemotron-3-Ultra](nemotron3ultra-202611151214/index.html) | 550B-A55B | openrouter | pi-agent | 2026-11-15 12:14 | 4m27s | 21.8k | 82 | F | 0 | NA | 1 |
 | 91 | [GLM-4.5-Air](glm45air-202609052311/index.html) | 106B-A12B | llama.cpp | pi-agent | 2026-09-05 23:11 | 5m16s | 5.2k | 17 | F | 0 | NA | 0 |
 | 92 | [Qwen3.6-35B-A3B](qwen36-202609022233/index.html) | 35B-A3B | llama.cpp | pi-agent | 2026-09-02 22:33 | 4m32s | 15.0k | 55 | F | 0 | NA | NA |
@@ -136,6 +136,7 @@ python3 build_index.py     # regenerate index.html and the table in README
 | 115 | [Tidepool-Alpha (stealth)](tidepoolalpha-202611220814/index.html) | - | opencode | opencode | 2026-11-22 08:14 | 41m07s | 323.3k | 131 | F | 0 | NA | NA |
 | 116 | [Flint v1.1 (40B)](flintv11-202612051805/index.html) | 40B-A2.5B | openrouter | pi-agent | 2026-12-05 18:05 | 50m14s | 77.0k | 26 | F | 0 | NA | NA |
 | 117 | [Qwen4-35B-A3B](qwen435ba3b-202612160138/index.html) | 56B-A3B | llama.cpp | pi-agent | 2026-12-16 01:38 | 42m01s | 98.7k | 40 | F | 0 | NA | NA |
+| 118 | [GLM-5.3](glm53-202612171020/index.html) | 744B-A40B | openrouter | pi-agent | 2026-12-17 10:20 | 2m54s | 8.2k | 54 | F | 0 | NA | NA |
 <!-- index:end -->
 
 Run `build_index.py` before committing / pushing.

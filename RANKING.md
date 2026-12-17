@@ -94,6 +94,7 @@ gemma4 > lfm317b
 gemma4 > tidepoolalpha
 gemma4 > flintv11
 gemma4 > qwen435ba3b
+gemma4 > glm53
 opus55-202609231032 > pulse-alpha-opencode
 pulse-alpha-opencode > sonnet55
 argon-202611051005 > pulse-alpha-opencode   # Medium 版。10:57 の High 版と区別するためフルネーム
