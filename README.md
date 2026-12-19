@@ -137,6 +137,7 @@ python3 build_index.py     # regenerate index.html and the table in README
 | 116 | [Flint v1.1 (40B)](flintv11-202612051805/index.html) | 40B-A2.5B | openrouter | pi-agent | 2026-12-05 18:05 | 50m14s | 77.0k | 26 | F | 0 | NA | NA |
 | 117 | [Qwen4-35B-A3B](qwen435ba3b-202612160138/index.html) | 56B-A3B | llama.cpp | pi-agent | 2026-12-16 01:38 | 42m01s | 98.7k | 40 | F | 0 | NA | NA |
 | 118 | [GLM-5.3](glm53-202612171020/index.html) | 744B-A40B | openrouter | pi-agent | 2026-12-17 10:20 | 2m54s | 8.2k | 54 | F | 0 | NA | NA |
+| 119 | [INTELLECT-4](intellect4-202612192011/index.html) | 284B-A13B | openrouter | pi-agent | 2026-12-19 20:11 | 3m28s | 20.7k | 120 | F | 0 | NA | NA |
 <!-- index:end -->
 
 Run `build_index.py` before committing / pushing.

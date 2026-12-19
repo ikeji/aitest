@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLASHY TETRIS - 派手エフェクト・テトリス</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#0b0e14;color:#fff;font-family:'Segoe UI',system-ui,sans-serif}
+  #app{display:flex;height:100%;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;padding:16px}
+  .panel{background:#141a26;border:1px solid #2a3547;border-radius:10px;padding:14px;min-width:200px}
+  .panel h2{font-size:12px;letter-spacing:.15em;color:#7f8db5;margin-bottom:8px;text-transform:uppercase}
+  #stats .row{display:flex;justify-content:space-between;font-size:15px;margin:4px 0}
+  #stats .row b{font-family:monospace;font-size:16px}
+  #holdcanvas,#nextcanvas{background:#0e131b;border-radius:6px;display:block}
+  #fieldwrap{position:relative}
+  #field{display:block;border-radius:6px;background:#0e131b;box-shadow:0 0 40px rgba(0,0,0,.6)}
+  #overlayfx{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;text-align:center}
+  #message .t{font-size:48px;font-weight:900;letter-spacing:4px;text-shadow:0 0 30px #fff}
+  #message .s{font-size:14px;color:#9fb0d8}
+  .hidden{display:none!important}
+  #startScreen{position:fixed;inset:0;background:rgba(6,8,14,.92);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:20px}
+  #startScreen h1{font-size:clamp(30px,6vw,64px);letter-spacing:6px;background:linear-gradient(90deg,#ff6ec4,#7873f5,#46e3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #7873f5)}
+  #startScreen p{color:#9fb0d8;max-width:560px;line-height:1.7}
+  .key{display:inline-block;background:#1c2540;border:1px solid #3a4a70;border-radius:4px;padding:1px 7px;font-family:monospace;font-size:12px;color:#cfe0ff;margin:1px}
+  button{background:linear-gradient(90deg,#ff6ec4,#7873f5);border:none;color:#fff;font-size:18px;font-weight:700;padding:12px 40px;border-radius:40px;cursor:pointer;letter-spacing:2px;box-shadow:0 8px 25px rgba(120,115,245,.5)}
+  button:hover{transform:scale(1.05)}
+  #fxmode{position:fixed;top:12px;left:12px;background:rgba(20,26,38,.8);border:1px solid #2a3547;border-radius:20px;padding:6px 14px;font-size:12px;color:#9fb0d8;z-index:6}
+</style>
+</head>
+<body>
+<div id="startScreen">
+  <h1>FLASHY TETRIS</h1>
+  <p>ライン消去のたびに画面が爆発する派手エフェクト・テトリス。<br>
+  10ライン消すごとにエフェクトの種類が切り替わり、進むほど画面は賑やかに。<br>
+  ルールはテトリスガイドライン準拠：7-Bag・SRS・ホールド・Tスピン・B2B・コンボ。</p>
+  <p>
+    <span class="key">←→</span>移動 <span class="key">↑</span>回転 <span class="key">↓</span>ソフトドロップ
+    <span class="key">Space</span>ハードドロップ <span class="key">C</span>ホールド <span class="key">P</span>一時停止
+  </p>
+  <button id="startBtn">▶ プレイ</button>
+</div>
+<div id="fxmode"></div>
+<div id="app">
+  <div class="panel">
+    <h2>Hold</h2>
+    <canvas id="holdcanvas" width="120" height="120"></canvas>
+  </div>
+  <div id="fieldwrap">
+    <canvas id="field" width="300" height="600"></canvas>
+    <div id="message" class="hidden"><div class="t"></div><div class="s"></div></div>
+  </div>
+  <div class="panel">
+    <h2>Next</h2>
+    <canvas id="nextcanvas" width="120" height="300"></canvas>
+  </div>
+  <div id="stats" class="panel">
+    <h2>Stats</h2>
+    <div class="row">Score <b id="score">0</b></div>
+    <div class="row">Lines <b id="lines">0</b></div>
+    <div class="row">Level <b id="level">1</b></div>
+    <div class="row">Combo <b id="combo">0</b></div>
+    <div class="row">B2B <b id="b2b">0</b></div>
+    <div class="row">エフェクト <b id="fxname">-</b></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   FLASHY TETRIS - 派手エフェクト・テトリス(HTML 1枚)
+   WebAudio全合成サウンド、キャンバスエフェクト、ガイドライン準拠ルール
+============================================================ */
+const CV=document.getElementById('field'),C2=CV.getContext('2d');
+const COLS=10,ROWS=20,HIDDEN=20,CELL=30;
+CV.width=COLS*CELL;CV.height=ROWS*CELL;
+const HC=document.getElementById('holdcanvas'),H2=HC.getContext('2d');
+const NC=document.getElementById('nextcanvas'),N2=NC.getContext('2d');
+const FX=document.getElementById('overlayfx');FX.width=innerWidth;FX.height=innerHeight;
+const F2=FX.getContext('2d');
+
+const COLORS={I:['#00e5ff','#00b8d9'],O:['#ffe066','#e6b800'],T:['#c15cff','#9a2fe0'],
+ S:['#3dff7b','#1fcc55'],Z:['#ff4d5e','#cc2233'],J:['#3d7bff','#1f55cc'],L:['#ff9e3d','#e07a1a'],
+ G:['#3a4659','#232d3d']};
+const SHAPES={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],
+ Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
+function rotShape(m){const r=m[0].map((_,i)=>m.map(row=>row[i])).reverse();return r;}
+const PIECES={};for(const k in SHAPES){const rots=[SHAPES[k]];
+ for(let i=0;i<3;i++)rots.push(rotShape(rots[rots.length-1]));
+ PIECES[k]=rots.map(m=>{const c=[];for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x])c.push([x,y]);return c;});}
+const KICK={I:[[[0,0],[-2,0],[1,0],[-2,-1],[1,2]],[[0,0],[-1,0],[2,0],[-1,2],[2,-1]],[[0,0],[2,0],[-1,0],[2,1],[-1,-2]],[[0,0],[1,0],[-2,0],[1,-2],[-2,1]]],
+ O:[[[0,0]],[[0,0]],[[0,0]],[[0,0]]],
+ X:[[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],[[0,0],[1,0],[1,-1],[0,2],[1,2]],[[0,0],[1,0],[1,1],[0,-2],[1,-2]],[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]]]};
+function kicks(p){return p==='I'?KICK.I:(p==='O'?KICK.O:KICK.X);}
+/* ================= 効果音(全合成) ================= */
+let AC=null;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}if(AC.state==='suspended')AC.resume();return AC;}
+function osc(freq,dur,type,gain,when){const c=ac(),t=when||c.currentTime;
+ const o=c.createOscillator();o.type=type||'square';o.frequency.value=freq;
+ const g=c.createGain();g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(gain||.15,t+.01);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.05);return o;}
+function noise(dur,gain){const c=ac(),t=c.currentTime,len=c.sampleRate*dur;
+ const buf=c.createBuffer(1,len,c.sampleRate);const d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ const src=c.createBufferSource();src.buffer=buf;
+ const g=c.createGain();g.gain.setValueAtTime(gain||.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.connect(g);g.connect(c.destination);src.start(t);src.stop(t+dur);return src;}
+const SFX={
+ move(){osc(220,.05,'triangle',.08);},
+ rotate(){osc(330,.07,'sine',.1);},
+ soft(){osc(150,.04,'square',.05);},
+ hard(){osc(80,.12,'sawtooth',.25);},
+ lock(){osc(200,.06,'square',.06);},
+ clear(n){const c=ac(),t=c.currentTime;
+  const notes=[[523,659],[523,659,784],[523,659,784,1046],[523,659,783,1046,1318]];
+  const ns=notes[Math.min(n,4)-1]||notes[3];
+  ns.forEach((f,i)=>osc(f,.22,'triangle',.18,t+i*.09));
+  if(n>=4)osc(1318,.5,'sine',.25,t+ns.length*.09);},
+ tspin(){osc(880,.08,'sine',.2);osc(1320,.14,'sine',.2,.06);osc(1760,.2,'sine',.18,.12);},
+ b2b(){osc(523,.12,'square',.15);osc(784,.12,'square',.15,.12);osc(1046,.3,'square',.15,.24);},
+ combo(k){osc(300+k*80,.08,'triangle',.1);},
+ level(){[523,659,784,1046].forEach((f,i)=>osc(f,.18,'triangle',.18,i*.08));},
+ over(){osc(200,1.4,'sawtooth',.2);osc(100,.8,'sawtooth',.2,.7);},
+ holdS(){osc(440,.08,'sine',.12);}
+};
+/* ================= BGM(レベル同期シーケンサー) ================= */
+const BGM={running:false,step:0,next:0};
+const BGMNOTES=[[262,330,392,523],[220,262,330,392],[196,247,294,392],[175,220,262,330]];
+function bgmNote(f,at){try{osc(f,.12,'triangle',.05,at);}catch(e){}}
+function bgmStart(){if(BGM.running)return;BGM.running=true;BGM.step=0;BGM.next=(ac().currentTime+.2)*1000;scheduleBGM();}
+function scheduleBGM(){if(!BGM.running)return;
+ const interval=60/120*1000*4;
+ const now=ac().currentTime*1000;
+ while(BGM.next<=now+400){
+  const base=BGMNOTES[(BGM.step>>3)%BGMNOTES.length];
+  const off=[0,4,7,12,5,9,4,7];
+  const f=base[off[BGM.step&7]]||base[0];
+  bgmNote(f,BGM.next/1000);
+  if((BGM.step&7)===7)bgmNote(f*2,BGM.next/1000+.12);
+  BGM.next+=interval;BGM.step++;
+ }
+ setTimeout(scheduleBGM,120);}
+function bgmStop(){BGM.running=false;}
+/* ================= ゲーム状態 ================= */
+const G={
+ grid:Array(ROWS+HIDDEN).fill().map(()=>Array(COLS).fill(null)),
+ bag:[],queue:[],hold:null,holdUsed:false,
+ px:0,py:0,pr:0,piece:null,
+ score:0,lines:0,level:1,combo:0,b2b:0,totalClear:0,
+ over:false,paused:false,started:false,
+ gravAcc:0,lockTimer:0,lockMax:520,
+ dasL:0,dasR:0,dasDown:false,softAcc:0,
+ lastClear:{n:0,tspin:false,tetris:false,b2b:false,combo:0},
+ fxIndex:0,
+};
+const GRAVITY=[48,43,38,33,28,23,18,13,8,6,5,5,5,4,4,4,3,3,3,2,2,2,2,2,2,2,2,2,2];
+function gravFrames(l){return GRAVITY[Math.min(l,29)-1]||1;}
+function collides(px,py,pr,pc){pc=pc||G.piece;
+ const cells=PIECES[pc][pr];
+ for(const [x,y] of cells){const gx=px+x,gy=py+y;
+  if(gx<0||gx>=COLS||gy>=ROWS+HIDDEN)return true;
+  if(gy>=0&&G.grid[gy][gx]!==null)return true;}
+ return false;}
+function cellsOf(){return PIECES[G.piece][G.pr].map(([x,y])=>[G.px+x,G.py+y]);}
+function updateGhost(){let gy=G.py;while(!collides(G.px,gy+1,G.pr))gy++;G.ghost=gy;}
+function hardDropY(){let gy=G.py;while(!collides(G.px,gy+1,G.pr))gy++;return gy;}
+function spawn(id){
+ G.piece=id;G.px=id==='I'?3:(id==='O'?4:3);G.py=id==='I'?HIDDEN-1:HIDDEN;G.pr=0;
+ G.lockTimer=0;updateGhost();
+ if(collides(G.px,G.py,G.pr)){gameOver();return false;}
+ return true;}
+function nextPiece(){
+ const id=G.queue.shift();
+ while(G.queue.length<6){G.bag=G.bag.concat(newBag());G.queue.push(G.bag.shift());}
+ spawn(id);}
+function newBag(){const ids=['I','O','T','S','Z','J','L'];
+ for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+ return ids;}
+function tryMove(dx){
+ const nx=G.px+dx;if(!collides(nx,G.py,G.pr)){G.px=nx;updateGhost();G.lockTimer=0;SFX.move();return true;}
+ return false;}
+function tryRot(){
+ const p=G.piece,from=G.pr,to=(from+1)%4;
+ const kt=kicks(p);const list=kt[from];
+ for(const [kx,ky] of list){
+  const nx=G.px+kx,ny=G.py-ky;
+  if(!collides(nx,ny,to)){G.px=nx;G.py=ny;G.pr=to;updateGhost();G.lockTimer=0;SFX.rotate();return true;}
+ }
+ return false;}
+function softStep(){if(!collides(G.px,G.py+1,G.pr)){G.py++;updateGhost();G.lockTimer=0;SFX.soft();return true;}return false;}
+function gravityMove(){if(!collides(G.px,G.py+1,G.pr)){G.py++;updateGhost();G.lockTimer=0;return true;}return false;}
+function hardDrop(){const dst=hardDropY();const d=dst-G.py;G.score+=d*2;G.py=dst;updateGhost();lockPiece();}
+function lockPiece(){
+ const cells=cellsOf();
+ for(const [x,y] of cells)if(y>=0)G.grid[y][x]=G.piece;
+ SFX.lock();
+ clearLines();
+ const id=G.queue[0];
+ G.holdUsed=false;
+ nextPiece();
+}
+function clearLines(){
+ let fulls=[];for(let y=ROWS+HIDDEN-1;y>=HIDDEN;y--){let f=true;for(let x=0;x<COLS;x++)if(G.grid[y][x]===null){f=false;break;} if(f)fulls.push(y);}
+ if(fulls.length===0){G.lastClear={n:0,tspin:false,tetris:false,b2b:false,combo:0};G.combo=0;return;}
+ const tspin=isTSpin();
+ const tetris=fulls.length===4;
+ for(const y of fulls){G.grid.splice(y,1);G.grid.unshift(Array(COLS).fill(null));}
+ const n=fulls.length;
+ G.lines+=n;G.totalClear+=n;
+ const lv=G.level;
+ let base=n===1?100:n===2?300:n===3?500:800;
+ if(tspin)base=n===1?400:n===2?600:n===3?800:1200;
+ if(tetris&&tspin)base=1600;
+ let pts=base*lv;
+ let b2bNow=false;
+ if((tetris||tspin)&&G.b2b>0){pts=Math.floor(pts*1.5);b2bNow=true;}
+ if((tetris||tspin))G.b2b++;else G.b2b=0;
+ G.combo++;
+ if(G.combo>=2)pts+=G.combo*50*lv;
+ G.score+=pts;
+ SFX.clear(n);if(tspin)SFX.tspin();if(b2bNow)SFX.b2b();if(G.combo>=2)SFX.combo(G.combo);
+ triggerEffects(fulls,n,tspin,tetris,b2bNow);
+ G.lastClear={n,tspin,tetris,b2b:b2bNow,combo:G.combo};
+ while(G.lines>=G.level*10){G.level++;SFX.level();bgmStart();}
+ if(G.totalClear>= (G.fxIndex+1)*10){G.fxIndex=Math.floor(G.totalClear/10);updateFxName();}
+ updateStats();
+}
+function isTSpin(){
+ if(G.piece!=='T')return false;
+ const cells=cellsOf();
+ let minx=9,miny=99,maxx=0,maxy=0;
+ for(const [x,y] of cells){minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y);}
+ const cx=[minx-1,maxx+1],cy=[miny-1,maxy+1];let occ=0;
+ for(const xx of cx)for(const yy of cy){const gx=xx,gy=yy;
+  if(gx<0||gx>=COLS||gy<0||gy>=ROWS+HIDDEN||G.grid[gy][gx]!==null)occ++;}
+ return occ>=3;
+}
+/* ================= 派手エフェクト ================= */
+const FXKINDS=[
+ {name:'バースト',color:'#ff6ec4'},{name:'スターダスト',color:'#46e3ff'},{name:'ライトニング',color:'#ffe066'},
+ {name:'ショックウェーブ',color:'#7873f5'},{name:'シェイク&フラッシュ',color:'#fff'},{name:'コンフェッティ',color:'#ff9e3d'},
+ {name:'デブリコラプス',color:'#3dff7b'},{name:'スパイラル',color:'#ff4d5e'}];
+const particles=[];
+let shake=0,flash=0;
+function fxKind(){const i=Math.min(Math.floor(G.totalClear/10),FXKINDS.length-1);return FXKINDS[i];}
+function updateFxName(){document.getElementById('fxname').textContent=fxKind().name+' Lv'+Math.floor(G.totalClear/10);}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function addParticle(p){particles.push(p);}
+function triggerEffects(rows,n,tspin,tetris,b2b){
+ const k=Math.min(Math.floor(G.totalClear/10),FXKINDS.length-1);
+ const cx=COLS*CELL/2,cy=ROWS*CELL/2;
+ shake=Math.min(1,n/4+.3);flash=.6;
+ const col=FXKINDS[k].color;
+ if(k===0){for(let i=0;i<60*n;i++){const ry=rows[Math.floor(Math.random()*rows.length)];
+  addParticle({x:rnd(0,COLS*CELL),y:(ry-HIDDEN+1)*CELL+rnd(0,CELL),vx:rnd(-6,6),vy:rnd(-9,3),life:1,dec:.012,sz:rnd(2,5),col,shape:'circ'});}}
+ else if(k===1){for(let i=0;i<50*n;i++){const ry=rows[Math.floor(Math.random()*rows.length)];
+  addParticle({x:rnd(0,COLS*CELL),y:(ry-HIDDEN+1)*CELL+rnd(0,CELL),vx:rnd(-4,4),vy:rnd(-7,1),life:1,dec:.015,sz:rnd(4,10),col:'#fff',shape:'star',spin:rnd(0,6)});}}
+ else if(k===2){for(let i=0;i<8*n;i++){const ry=rows[Math.floor(Math.random()*rows.length)];
+  addParticle({x:rnd(0,COLS*CELL),y:(ry-HIDDEN+1)*CELL+rnd(0,CELL),life:1,dec:.04,col,shape:'bolt',len:rnd(40,120)});}}
+ else if(k===3){for(let i=0;i<3*n;i++){addParticle({x:cx,y:cy,r:10,life:1,dec:.02,col,shape:'ring'});}}
+ else if(k===4){shake=Math.min(1.5,n*.5);flash=1;}
+ else if(k===5){if(window.confetti){confetti({particleCount:40*n,spread:70,origin:{x:.5,y:.3},colors:['#ff6ec4','#46e3ff','#ffe066','#3dff7b']});}
+  for(let i=0;i<40*n;i++)addParticle({x:rnd(0,COLS*CELL),y:rnd(0,ROWS*CELL/2),vx:rnd(-3,3),vy:rnd(1,5),life:1,dec:.01,sz:rnd(4,8),col:['#ff6ec4','#46e3ff','#ffe066','#3dff7b'][i%4],shape:'sq',rot:rnd(0,6),vr:rnd(-.2,.2)});}}
+ else if(k===6){for(let i=0;i<30*n;i++){const ry=rows[Math.floor(Math.random()*rows.length)];
+  const x=Math.floor(Math.random()*COLS);
+  addParticle({x:x*CELL+rnd(0,CELL),y:(ry-HIDDEN)*CELL+rnd(0,CELL*2),vx:rnd(-8,8),vy:rnd(-12,-3),life:1,dec:.01,sz:rnd(8,CELL),col,shape:'sq',rot:rnd(0,6),vr:rnd(-.3,.3)});}}
+ else{for(let i=0;i<40*n;i++){const a=i/40*Math.PI*6;
+  addParticle({x:cx+Math.cos(a)*rnd(0,60),y:cy+Math.sin(a)*rnd(0,60),vx:Math.cos(a)*rnd(1,5),vy:Math.sin(a)*rnd(1,5),life:1,dec:.012,sz:rnd(3,7),col,shape:'circ'});}}
+ if(tspin){for(let i=0;i<50;i++)addParticle({x:cx,y:cy,vx:rnd(-8,8),vy:rnd(-8,8),life:1,dec:.01,sz:rnd(4,9),col:'#c15cff',shape:'star'});}
+ if(tetris){for(let i=0;i<80;i++)addParticle({x:cx,y:rnd(0,ROWS*CELL),vx:rnd(-6,6),vy:rnd(-6,6),life:1,dec:.01,sz:rnd(3,6),col:'#ffe066',shape:'circ'});}
+}
+/* ================= 描画 ================= */
+function cellRect(x,y){return [x*CELL,(y-HIDDEN)*CELL,CELL,CELL];}
+function drawCell(x,y,cid,ox=0,oy=0){const c=COLORS[cid]||COLORS.G;const [rx,ry]=cellRect(x,y);
+ C2.fillStyle=c[1];C2.fillRect(rx+ox,ry+oy,CELL,CELL);
+ C2.fillStyle=c[0];
+ C2.beginPath();C2.moveTo(rx+ox+2,ry+oy+2);C2.lineTo(rx+ox+CELL-2,ry+oy+2);C2.lineTo(rx+ox+2,ry+oy+CELL-2);C2.closePath();C2.fill();
+ C2.strokeStyle='rgba(0,0,0,.35)';C2.strokeRect(rx+ox+.5,ry+oy+.5,CELL-1,CELL-1);}
+function drawPiece(pc,px,py,pr,ox=0,oy=0,alpha=1){
+ if(!pc)return;C2.globalAlpha=alpha;
+ for(const [x,y] of PIECES[pc][pr]){const gx=px+x,gy=py+y;if(gy<HIDDEN)continue;drawCell(gx,gy,pc,ox,oy);}
+ C2.globalAlpha=1;}
+function draw(){
+ C2.clearRect(0,0,CV.width,CV.height);
+ C2.fillStyle='#0e131b';C2.fillRect(0,0,CV.width,CV.height);
+ for(let x=0;x<COLS;x++){C2.strokeStyle='rgba(255,255,255,.04)';C2.beginPath();C2.moveTo(x*CELL+.5,0);C2.lineTo(x*CELL+.5,CV.height);C2.stroke();}
+ for(let y=0;y<ROWS;y++){C2.strokeStyle='rgba(255,255,255,.04)';C2.beginPath();C2.moveTo(0,y*CELL+.5);C2.lineTo(CV.width,y*CELL+.5);C2.stroke();}
+ // grid
+ for(let y=HIDDEN;y<ROWS+HIDDEN;y++)for(let x=0;x<COLS;x++){const c=G.grid[y][x];if(c)drawCell(x,y,c);}
+ // ghost
+ if(G.piece&&!G.over){const g=G.ghost;if(g>=HIDDEN)for(const [x,y] of PIECES[G.piece][G.pr]){const gy=g+y;if(gy>=HIDDEN){const [rx,ry]=cellRect(x+G.px,gy);
+  C2.strokeStyle='rgba(255,255,255,.35)';C2.strokeRect(rx+1.5,ry+1.5,CELL-3,CELL-3);}}}
+ if(G.piece&&!G.over)drawPiece(G.piece,G.px,G.py,G.pr);
+ if(G.over){C2.fillStyle='rgba(0,0,0,.6)';C2.fillRect(0,0,CV.width,CV.height);}
+}
+/* サイドパネル(ミニ) */
+function miniCell(ctx,sx,sy,cs,cid){const c=COLORS[cid];ctx.fillStyle=c[1];ctx.fillRect(sx,sy,cs,cs);
+ ctx.fillStyle=c[0];ctx.beginPath();ctx.moveTo(sx+1,sy+1);ctx.lineTo(sx+cs-1,sy+1);ctx.lineTo(sx+1,sy+cs-1);ctx.closePath();ctx.fill();}
+function drawSide(){
+ H2.clearRect(0,0,HC.width,HC.height);N2.clearRect(0,0,NC.width,NC.height);
+ const cs=18;
+ if(G.hold){const cells=PIECES[G.hold][0];const mx=Math.max(...cells.map(c=>c[0])),my=Math.max(...cells.map(c=>c[1]));
+  const offx=(HC.width-(mx+1)*cs)/2,offy=(HC.height-(my+1)*cs)/2;
+  for(const [x,y] of cells)miniCell(H2,offx+x*cs,offy+y*cs,cs,G.hold);
+  if(G.holdUsed){H2.fillStyle='rgba(0,0,0,.5)';H2.fillRect(0,0,HC.width,HC.height);}}
+ G.queue.slice(0,5).forEach((id,i)=>{const cells=PIECES[id][0];const mx=Math.max(...cells.map(c=>c[0])),my=Math.max(...cells.map(c=>c[1]));
+  const offx=(NC.width-(mx+1)*cs)/2,offy=i*60+(60-(my+1)*cs)/2;
+  for(const [x,y] of cells)miniCell(N2,offx+x*cs,offy+y*cs,cs,id);});
+}
+/* オーバーレイパーティクル更新 */
+function updateFX(dt){
+ F2.clearRect(0,0,FX.width,FX.height);
+ shake*=Math.pow(.92,dt/16);flash*=Math.pow(.9,dt/16);
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];
+  p.x+=p.vx*(dt/16);p.y+=p.vy*(dt/16);p.life-=p.dec*(dt/16);
+  if(p.vr!==undefined)p.rot=(p.rot||0)+p.vr*(dt/16);
+  if(p.shape==='sq')p.vy+=.15*(dt/16);
+  if(p.life<=0){particles.splice(i,1);continue;}
+  if(p.shape==='circ'){F2.fillStyle=p.col;F2.globalAlpha=p.life;F2.beginPath();F2.arc(p.x,p.y,p.sz,0,7);F2.fill();}
+  else if(p.shape==='star'){F2.fillStyle=p.col;F2.globalAlpha=p.life;F2.save();F2.translate(p.x,p.y);F2.rotate(p.spin||0);
+   F2.beginPath();for(let a=0;a<10;a+=2){const r=a===0?6:p.sz;const ang=a/10*Math.PI*2-Math.PI/2;
+    const q=a===0?6:p.sz*.4;const a2=ang+Math.PI/5;
+    F2.lineTo(Math.cos(ang)*r,Math.sin(ang)*r);F2.lineTo(Math.cos(a2)*q,Math.sin(a2)*q);}
+   F2.closePath();F2.fill();F2.restore();}
+  else if(p.shape==='sq'){F2.save();F2.translate(p.x,p.y);F2.rotate(p.rot||0);F2.globalAlpha=p.life;F2.fillStyle=p.col;F2.fillRect(-p.sz/2,-p.sz/2,p.sz,p.sz);F2.restore();}
+  else if(p.shape==='ring'){F2.strokeStyle=p.col;F2.globalAlpha=p.life*(.8);F2.lineWidth=3;F2.beginPath();F2.arc(p.x,p.y,p.r+=4*(dt/16),0,7);F2.stroke();p.r+=4*(dt/16);}
+  else if(p.shape==='bolt'){F2.strokeStyle=p.col;F2.globalAlpha=p.life;F2.lineWidth=2;F2.beginPath();
+   let lx=p.x,ly=p.y;F2.moveTo(lx,ly);
+   for(let s=0;s<8;s++){lx+=rnd(-10,10)*(dt/16)*4;ly+=p.len/8*(dt/16)*4;F2.lineTo(lx,ly);}F2.stroke();}
+  F2.globalAlpha=1;}
+ if(flash>0.05){F2.fillStyle=`rgba(255,255,255,${flash*.25})`;F2.fillRect(0,0,FX.width,FX.height);}
+ document.getElementById('fieldwrap').style.transform=shake>0.02?`translate(${(Math.random()-.5)*shake*20}px,${(Math.random()-.5)*shake*20}px)`:'';}
+/* ================= 入力 ================= */
+const keys={};
+addEventListener('keydown',e=>{
+ if(!G.started)return;
+ if(e.code==='KeyP'){G.paused=!G.paused;msg(G.paused?'一時停止':'再開','Pキーで再開');return;}
+ if(G.over||G.paused)return;
+ keys[e.code]=true;
+ const t=e.timeStamp;
+ switch(e.code){
+  case 'ArrowLeft':tryMove(-1);G.dasL=t;break;
+  case 'ArrowRight':tryMove(1);G.dasR=t;break;
+ }});
+addEventListener('keyup',e=>{keys[e.code]=false;
+ if(e.code==='ArrowLeft')G.dasL=0;
+ if(e.code==='ArrowRight')G.dasR=0;
+ if(e.code==='ArrowDown')G.dasDown=false;});
+function holdPiece(){
+ if(G.holdUsed)return;
+ const cur=G.piece;
+ if(G.hold===null){G.hold=cur;SFX.holdS();nextPiece();}
+ else{const h=G.hold;G.hold=cur;G.holdUsed=true;spawn(h);}
+ SFX.holdS();updateGhost();}
+/* ================= メッセージ ================= */
+const msgEl=document.getElementById('message'),msgT=msgEl.querySelector('.t'),msgS=msgEl.querySelector('.s');let msgTimer=null;
+function msg(t,s){msgT.textContent=t;msgS.textContent=s||'';msgEl.classList.remove('hidden');clearTimeout(msgTimer);
+ msgTimer=setTimeout(()=>msgEl.classList.add('hidden'),1800);}
+/* ================= メインループ ================= */
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(50,now-last);last=now;
+ if(G.started&&!G.over&&!G.paused)step(dt);
+ draw();drawSide();updateFX(dt);
+ requestAnimationFrame(frame);}
+function step(dt){
+ // DAS
+ const dasNow=performance.now();
+ if(G.dasL){if(dasNow-G.dasL>140){const rep=Math.floor((dasNow-G.dasL-140)/40);if(rep!==G._repL){G._repL=rep;tryMove(-1);}}}
+ else G._repL=-1;
+ if(G.dasR){if(dasNow-G.dasR>140){const rep=Math.floor((dasNow-G.dasR-140)/40);if(rep!==G._repR){G._repR=rep;tryMove(1);}}}
+ else G._repR=-1;
+ if(keys.ArrowDown){G.dasDown=true;
+  G.softAcc+=dt;
+  const need=Math.max(1,Math.floor(gravFrames(G.level)/3))*1000/60;
+  if(G.softAcc>need){G.softAcc=0;softStep();}}
+ if(keys.ArrowUp&&!G._rot){G._rot=true;tryRot();setTimeout(()=>G._rot=false,120);}
+ if(keys.Space&&!G._hd){G._hd=true;hardDrop();setTimeout(()=>G._hd=false,150);}
+ if(keys.KeyC&&!G._hl){G._hl=true;holdPiece();setTimeout(()=>G._hl=false,200);}
+ // 重力
+ G.gravAcc+=dt;
+ const need=gravFrames(G.level)*1000/60;
+ while(G.gravAcc>need){G.gravAcc-=need;if(!gravityMove()){G.lockTimer+=need;if(G.lockTimer>G.lockMax)lockPiece();}}
+}
+function gameOver(){
+ G.over=true;bgmStop();SFX.over();
+ msg('GAME OVER','Rキーでリスタート');document.getElementById('message').classList.remove('hidden');
+}
+function reset(){
+ G.grid=Array(ROWS+HIDDEN).fill().map(()=>Array(COLS).fill(null));
+ G.bag=[];G.queue=[];G.hold=null;G.holdUsed=false;
+ G.score=0;G.lines=0;G.level=1;G.combo=0;G.b2b=0;G.totalClear=0;
+ G.over=false;G.paused=false;G.fxIndex=0;
+ particles.length=0;shake=0;flash=0;
+ while(G.queue.length<6){G.bag=G.bag.concat(newBag());G.queue.push(G.bag.shift());}
+ nextPiece();updateStats();updateFxName();msgEl.classList.add('hidden');
+ bgmStart();
+}
+function updateStats(){
+ document.getElementById('score').textContent=G.score;
+ document.getElementById('lines').textContent=G.lines;
+ document.getElementById('level').textContent=G.level;
+ document.getElementById('combo').textContent=G.combo>0?G.combo:0;
+ document.getElementById('b2b').textContent=G.b2b>0?G.b2b:0;}
+/* ================= 起動 ================= */
+document.getElementById('startBtn').onclick=()=>{document.getElementById('startScreen').classList.add('hidden');G.started=true;reset();};
+addEventListener('keydown',e=>{if(!G.started&&e.code==='Enter')document.getElementById('startBtn').click();});
+addEventListener('keydown',e=>{if(G.over&&e.code==='KeyR')reset();});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
